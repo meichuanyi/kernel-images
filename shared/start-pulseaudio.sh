@@ -22,16 +22,12 @@ exec runuser -u kernel -- env \
     --daemonize=no \
     --log-target=stderr \
     --exit-idle-time=-1 \
-    --load="module-native-protocol-unix socket=/tmp/pulse/native auth-anonymous=1" \
-    --load="module-null-sink sink_name=KernelOutput rate=48000 channels=2 sink_properties=device.description=KernelOutput" &
+    --load="module-null-sink sink_name=KernelOutput rate=48000 channels=2 sink_properties=device.description=KernelOutput" \
+    --load="module-native-protocol-unix socket=/tmp/pulse/native auth-anonymous=1" &
 
   pulse_pid=$!
-  keepalive_pid=""
 
   cleanup() {
-    if [ -n "$keepalive_pid" ]; then
-      kill "$keepalive_pid" 2>/dev/null || true
-    fi
     kill "$pulse_pid" 2>/dev/null || true
     wait 2>/dev/null || true
   }
@@ -44,10 +40,12 @@ exec runuser -u kernel -- env \
     sleep 0.1
   done
 
-  (
-    pacat --raw --rate=48000 --channels=2 --format=s16le --device=KernelOutput /dev/zero
-  ) &
-  keepalive_pid=$!
+  while kill -0 "$pulse_pid" 2>/dev/null; do
+    pacat --raw --rate=48000 --channels=2 --format=s16le --device=KernelOutput /dev/zero || true
+    if kill -0 "$pulse_pid" 2>/dev/null; then
+      sleep 0.1
+    fi
+  done
 
-  wait -n "$pulse_pid" "$keepalive_pid"
+  wait "$pulse_pid"
   '
