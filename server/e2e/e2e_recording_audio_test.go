@@ -52,7 +52,7 @@ func TestReplayRecordingIncludesAudioTrack(t *testing.T) {
 		return await page.title();
 	`, audioSite.ContainerURL())
 
-	recordReplayAudio(t, ctx, c, playwrightCode, os.Getenv("RECORDING_AUDIO_OUTPUT_PATH"), 0.1)
+	recordReplayAudio(t, ctx, c, playwrightCode, os.Getenv("RECORDING_AUDIO_OUTPUT_PATH"), 35, 0.1)
 }
 
 func TestReplayRecordingZombocomArchiveAudio(t *testing.T) {
@@ -132,16 +132,15 @@ func TestReplayRecordingZombocomArchiveAudio(t *testing.T) {
 		return playback;
 	`
 
-	recordReplayAudio(t, ctx, c, playwrightCode, outputPath, 0.01)
+	recordReplayAudio(t, ctx, c, playwrightCode, outputPath, 70, 0.01)
 }
 
-func recordReplayAudio(t *testing.T, ctx context.Context, c *TestContainer, playwrightCode string, outputPath string, minPeakLevel float64) {
+func recordReplayAudio(t *testing.T, ctx context.Context, c *TestContainer, playwrightCode string, outputPath string, maxDuration int, minPeakLevel float64) {
 	t.Helper()
 
 	client, err := c.APIClient()
 	require.NoError(t, err, "failed to create API client")
 
-	maxDuration := 35
 	maxFileSize := 100
 	startResp, err := client.StartRecordingWithResponse(ctx, instanceoapi.StartRecordingJSONRequestBody{
 		MaxDurationInSeconds: &maxDuration,
